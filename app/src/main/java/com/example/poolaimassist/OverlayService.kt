@@ -52,7 +52,7 @@ class OverlayService : Service() {
     ): Int {
 
         try {
-            // Start the foreground service with the correct type.
+            // Start foreground service.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceCompat.startForeground(
                     this,
@@ -69,12 +69,17 @@ class OverlayService : Service() {
 
             Log.d(TAG, "Foreground service started")
 
-            // Read screen-capture permission result.
-            val resultCode =
-                intent?.getIntExtra(EXTRA_RESULT_CODE, -1) ?: -1
+            // Read service intent.
+            val serviceIntent = intent
+                ?: throw IllegalStateException("Service intent is missing")
+
+            val resultCode = serviceIntent.getIntExtra(
+                EXTRA_RESULT_CODE,
+                -1
+            )
 
             val resultData = IntentCompat.getParcelableExtra(
-                intent,
+                serviceIntent,
                 EXTRA_RESULT_DATA,
                 Intent::class.java
             )
@@ -113,14 +118,15 @@ class OverlayService : Service() {
 
             Log.d(TAG, "MediaProjection created")
 
-            // Create overlay and floating control panel.
+            // Create overlay.
             addOverlayWindow()
             Log.d(TAG, "Overlay window created")
 
+            // Create floating control panel.
             addControlPanel()
             Log.d(TAG, "Control panel created")
 
-            // Ask user to calibrate pockets on first launch.
+            // First-run calibration.
             if (!CalibrationStore.hasCalibration(this)) {
                 startCalibration()
                 Log.d(TAG, "Calibration started")
